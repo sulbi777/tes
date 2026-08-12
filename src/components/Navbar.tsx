@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   Sparkles, 
   FileText, 
@@ -14,7 +14,9 @@ import {
   Sun,
   Award,
   CloudUpload,
-  Monitor
+  Monitor,
+  UserCog,
+  ChevronDown
 } from 'lucide-react';
 import { UserProfile } from '../types';
 
@@ -51,6 +53,19 @@ export const Navbar: React.FC<NavbarProps> = ({
   isOnline,
   syncing,
 }) => {
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
   return (
     <header className="sticky top-0 z-40 border-b bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-slate-200 dark:border-slate-800 transition-colors">
       {/* Top Identity Banner */}
@@ -91,8 +106,12 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         {/* Brand Logo & Name */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-blue-500/20">
-            106
+          <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center shrink-0">
+            <img
+              src="/logo_sman106_jakarta.svg"
+              alt="Logo SMAN 106 Jakarta"
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -175,6 +194,19 @@ export const Navbar: React.FC<NavbarProps> = ({
             <BarChart3 className="w-3.5 h-3.5" />
             <span>Analitik</span>
           </button>
+
+          <button
+            id="nav-tab-admin-users"
+            onClick={() => setActiveTab('admin_users')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              activeTab === 'admin_users'
+                ? 'bg-purple-600 text-white shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-700/60 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <UserCog className="w-3.5 h-3.5 text-purple-400" />
+            <span>Kelola Akun</span>
+          </button>
         </nav>
 
         {/* Right Action Controls */}
@@ -204,9 +236,14 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* User Role Switcher Dropdown */}
-          <div className="relative group">
-            <div className="flex items-center gap-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 transition cursor-pointer text-xs">
-              <div className="w-7 h-7 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs shadow-sm">
+          <div className="relative" ref={userMenuRef}>
+            <button
+              id="btn-user-dropdown"
+              onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+              className="flex items-center gap-2.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 transition cursor-pointer text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+              title="Klik untuk ganti akun pengguna"
+            >
+              <div className="w-7 h-7 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs shadow-sm shrink-0">
                 {currentUser.nama.charAt(0)}
               </div>
               <div className="text-left hidden sm:block">
@@ -214,44 +251,79 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {currentUser.nama}
                 </p>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium leading-tight mt-0.5">
-                  {currentUser.role === 'kepala_sekolah' ? 'Kepala Sekolah' : currentUser.mataPelajaran}
+                  {currentUser.role === 'admin'
+                    ? 'Admin Portal'
+                    : currentUser.role === 'kepala_sekolah'
+                    ? 'Kepala Sekolah'
+                    : currentUser.role === 'tim_kurikulum'
+                    ? 'Tim Kurikulum'
+                    : currentUser.mataPelajaran}
                 </p>
               </div>
-            </div>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
 
             {/* Switch User Flyout */}
-            <div className="absolute right-0 top-full mt-1.5 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-2 hidden group-hover:block z-50">
-              <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-2.5 py-1.5">
-                Ganti Akun Pengguna
-              </p>
-              {allUsers.map((usr) => (
-                <button
-                  key={usr.id}
-                  onClick={() => setCurrentUser(usr)}
-                  className={`w-full text-left p-2 rounded-xl text-xs flex items-center justify-between transition ${
-                    usr.id === currentUser.id
-                      ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold'
-                      : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  <div className="truncate">
-                    <p className="truncate font-semibold">{usr.nama}</p>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">
-                      {usr.role === 'kepala_sekolah' ? 'Kepala Sekolah' : usr.mataPelajaran}
-                    </p>
-                  </div>
-                  {usr.id === currentUser.id && <UserCheck className="w-4 h-4 text-blue-600" />}
-                </button>
-              ))}
-              <div className="border-t border-slate-100 dark:border-slate-800 mt-1 pt-1">
-                <button
-                  onClick={onOpenProfile}
-                  className="w-full text-left px-2.5 py-1.5 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium"
-                >
-                  Kelola Profil & NIP Saya
-                </button>
+            {isUserMenuOpen && (
+              <div className="absolute right-0 top-full mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-2.5 py-1.5">
+                  Ganti Akun Pengguna
+                </p>
+                <div className="max-h-60 overflow-y-auto space-y-0.5 pr-0.5">
+                  {allUsers.map((usr) => (
+                    <button
+                      key={usr.id}
+                      onClick={() => {
+                        setCurrentUser(usr);
+                        setIsUserMenuOpen(false);
+                      }}
+                      className={`w-full text-left p-2 rounded-xl text-xs flex items-center justify-between transition ${
+                        usr.id === currentUser.id
+                          ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <div className="truncate">
+                        <p className="truncate font-semibold">{usr.nama}</p>
+                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">
+                          {usr.role === 'admin'
+                            ? 'Admin Portal'
+                            : usr.role === 'kepala_sekolah'
+                            ? 'Kepala Sekolah'
+                            : usr.role === 'tim_kurikulum'
+                            ? 'Tim Kurikulum'
+                            : usr.mataPelajaran}
+                        </p>
+                      </div>
+                      {usr.id === currentUser.id && <UserCheck className="w-4 h-4 text-blue-600 shrink-0" />}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="border-t border-slate-100 dark:border-slate-800 mt-1.5 pt-1.5 space-y-0.5">
+                  <button
+                    onClick={() => {
+                      onOpenProfile();
+                      setIsUserMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 rounded-xl text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium flex items-center justify-between transition"
+                  >
+                    <span>Kelola Profil & NIP Saya</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setActiveTab('admin_users');
+                      setIsUserMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 rounded-xl text-xs text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/50 font-bold flex items-center gap-1.5 transition"
+                  >
+                    <UserCog className="w-3.5 h-3.5" />
+                    <span>Menu Admin: Kelola Akun</span>
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Notifications Button */}

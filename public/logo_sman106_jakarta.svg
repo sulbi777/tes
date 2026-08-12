@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <!-- Outer White Container Frame -->
+  <rect x="0" y="0" width="500" height="500" fill="none"/>
+
+  <!-- Outer Red Scalloped Lotus Flower Pentagon Ribbon Frame -->
+  <!-- 5-petaled lotus shape -->
+  <path d="M 250 15 
+           C 285 45, 330 35, 375 60 
+           C 420 85, 450 120, 475 165 
+           C 500 210, 485 265, 470 310 
+           C 455 355, 420 405, 380 435 
+           C 340 465, 295 480, 250 490 
+           C 205 480, 160 465, 120 435 
+           C 80 405, 45 355, 30 310 
+           C 15 265, 0 210, 25 165 
+           C 50 120, 80 85, 125 60 
+           C 170 35, 215 45, 250 15 Z" 
+        fill="#ffffff" stroke="#dc2626" stroke-width="12" stroke-linejoin="round"/>
+
+  <!-- Inner Red Accent Petal Ridges -->
+  <path d="M 250 32 C 280 60, 320 50, 360 72 Q 400 95, 425 135 Q 450 175, 458 220 Q 465 265, 450 305 Q 435 345, 400 380 Q 365 415, 320 435 Q 285 450, 250 460 Q 215 450, 180 435 Q 135 415, 100 380 Q 65 345, 50 305 Q 35 265, 42 220 Q 50 175, 75 135 Q 100 95, 140 72 Q 180 50, 215 60 Z" 
+        fill="none" stroke="#ef4444" stroke-width="4"/>
+
+  <!-- Inner Cyan / Sky Blue Field -->
+  <path d="M 250 45 
+           C 275 70, 310 60, 345 80 
+           C 380 100, 405 130, 425 168 
+           C 445 206, 440 250, 425 290 
+           C 410 330, 380 372, 345 398 
+           C 310 424, 280 435, 250 442 
+           C 220 435, 190 424, 155 398 
+           C 120 372, 90 330, 75 290 
+           C 60 250, 55 206, 75 168 
+           C 95 130, 120 100, 155 80 
+           C 190 60, 225 70, 250 45 Z" 
+        fill="#1ba4df" stroke="#ffffff" stroke-width="6"/>
+
+  <!-- Left Green Rice Stalk (Padi) -->
+  <g fill="#16a34a" stroke="#14532d" stroke-width="1">
+    <path d="M 140 160 C 115 190, 100 240, 105 310 C 110 330, 120 340, 135 330 C 130 290, 135 230, 160 180 Z" fill="#15803d"/>
+    <!-- Rice grains -->
+    <ellipse cx="120" cy="180" rx="10" ry="6" transform="rotate(-40 120 180)"/>
+    <ellipse cx="110" cy="205" rx="11" ry="6" transform="rotate(-30 110 205)"/>
+    <ellipse cx="105" cy="235" rx="12" ry="7" transform="rotate(-20 105 235)"/>
+    <ellipse cx="103" cy="265" rx="12" ry="7" transform="rotate(-10 103 265)"/>
+    <ellipse cx="106" cy="295" rx="12" ry="7" transform="rotate(0 106 295)"/>
+    <ellipse cx="130" cy="195" rx="11" ry="6" transform="rotate(-35 130 195)"/>
+    <ellipse cx="122" cy="222" rx="12" ry="7" transform="rotate(-25 122 222)"/>
+    <ellipse cx="118" cy="252" rx="12" ry="7" transform="rotate(-15 118 252)"/>
+    <ellipse cx="118" cy="282" rx="12" ry="7" transform="rotate(-5 118 282)"/>
+  </g>
+
+  <!-- Right Yellow Cotton/Star Flowers & Green Leaves -->
+  <g>
+    <!-- Leafy stem -->
+    <path d="M 360 160 C 385 190, 400 240, 395 310 C 390 330, 380 340, 365 330 C 370 290, 365 230, 340 180 Z" fill="#15803d" stroke="#14532d" stroke-width="1"/>
+    <!-- 6 Yellow Stars/Flowers -->
+    <g fill="#eab308" stroke="#a16207" stroke-width="1">
+      <!-- Star 1 -->
+      <polygon points="380,170 384,180 395,181 387,188 389,199 380,193 371,199 373,188 365,181 376,180"/>
+      <!-- Star 2 -->
+      <polygon points="392,202 396,212 407,213 399,220 401,231 392,225 383,231 385,220 377,213 388,212"/>
+      <!-- Star 3 -->
+      <polygon points="398,238 402,248 413,249 405,256 407,267 398,261 389,267 391,256 383,249 394,248"/>
+      <!-- Star 4 -->
+      <polygon points="396,275 400,285 411,286 403,293 405,304 396,298 387,304 389,293 381,286 392,285"/>
+      <!-- Star 5 -->
+      <polygon points="388,310 392,320 403,321 395,328 397,339 388,333 379,339 381,328 373,321 384,320"/>
+    </g>
+  </g>
+
+  <!-- Open Book in Center -->
+  <g stroke="#000000" stroke-width="3">
+    <!-- Left Page -->
+    <path d="M 250 280 C 210 260, 170 260, 130 275 L 130 190 C 170 175, 210 175, 250 195 Z" fill="#ffffff"/>
+    <path d="M 250 280 C 215 265, 175 265, 140 278" fill="none" stroke="#94a3b8" stroke-width="2"/>
+    
+    <!-- Right Page -->
+    <path d="M 250 280 C 290 260, 330 260, 370 275 L 370 190 C 330 175, 290 175, 250 195 Z" fill="#ffffff"/>
+    <path d="M 250 280 C 285 265, 325 265, 360 278" fill="none" stroke="#94a3b8" stroke-width="2"/>
+
+    <!-- Page Content Lines -->
+    <line x1="150" y1="205" x2="230" y2="218" stroke="#0ea5e9" stroke-width="2"/>
+    <line x1="150" y1="222" x2="230" y2="235" stroke="#0ea5e9" stroke-width="2"/>
+    <line x1="150" y1="239" x2="230" y2="252" stroke="#0ea5e9" stroke-width="2"/>
+
+    <line x1="270" y1="218" x2="350" y2="205" stroke="#0ea5e9" stroke-width="2"/>
+    <line x1="270" y1="235" x2="350" y2="222" stroke="#0ea5e9" stroke-width="2"/>
+    <line x1="270" y1="252" x2="350" y2="239" stroke="#0ea5e9" stroke-width="2"/>
+  </g>
+
+  <!-- Vertical Red Pen / Candle in Center -->
+  <g stroke="#000000" stroke-width="2">
+    <!-- Pen Shaft -->
+    <rect x="242" y="155" width="16" height="120" fill="#dc2626" rx="2"/>
+    <line x1="250" y1="155" x2="250" y2="275" stroke="#f87171" stroke-width="2"/>
+    <!-- Pen Tip -->
+    <polygon points="242,275 258,275 250,292" fill="#0f172a"/>
+
+    <!-- Red/Orange Flame on Top -->
+    <path d="M 250 105 C 265 125, 262 142, 250 155 C 238 142, 235 125, 250 105 Z" fill="#ea580c" stroke="#b45309" stroke-width="2"/>
+    <path d="M 250 120 C 258 132, 256 145, 250 150 C 244 145, 242 132, 250 120 Z" fill="#facc15"/>
+  </g>
+
+  <!-- White Curved Ribbon Scroll at Bottom -->
+  <g stroke="#000000" stroke-width="3">
+    <!-- Main Ribbon Body -->
+    <path d="M 100 370 Q 250 420 400 370 L 385 330 Q 250 375 115 330 Z" fill="#ffffff"/>
+    
+    <!-- Left Ribbon Fold -->
+    <path d="M 100 370 L 80 395 L 115 385 Z" fill="#cbd5e1"/>
+    
+    <!-- Right Ribbon Fold -->
+    <path d="M 400 370 L 420 395 L 385 385 Z" fill="#cbd5e1"/>
+
+    <!-- Curved Text Path for Ribbon -->
+    <path id="sman106TextPath" d="M 115 358 Q 250 402 385 358" fill="none"/>
+    
+    <!-- Ribbon Text -->
+    <text font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="19" fill="#000000" text-anchor="middle" letter-spacing="1">
+      <textPath href="#sman106TextPath" startOffset="50%">SMA NEGERI 106 JAKARTA</textPath>
+    </text>
+  </g>
+</svg>

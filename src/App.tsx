@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
+  INITIAL_ADMIN,
   INITIAL_HEADMASTER, 
   INITIAL_TEACHERS, 
   INITIAL_MODUL_LIST, 
@@ -15,6 +16,7 @@ import { RepositoryView } from './components/RepositoryView';
 import { HeadmasterDashboard } from './components/HeadmasterDashboard';
 import { CollaborationHub } from './components/CollaborationHub';
 import { AnalyticsView } from './components/AnalyticsView';
+import { AdminUserView } from './components/AdminUserView';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { ProfileModal } from './components/ProfileModal';
 import { DocExportPreviewModal } from './components/DocExportPreviewModal';
@@ -54,9 +56,33 @@ export default function App() {
     };
   }, []);
 
-  // Users State
-  const allUsers: UserProfile[] = [INITIAL_HEADMASTER, ...INITIAL_TEACHERS];
-  const [currentUser, setCurrentUser] = useState<UserProfile>(INITIAL_TEACHERS[0]);
+  // Users State (persisted to localStorage)
+  const [userList, setUserList] = useState<UserProfile[]>(() => {
+    const saved = localStorage.getItem('sman106_user_list');
+    return saved ? JSON.parse(saved) : [INITIAL_ADMIN, INITIAL_HEADMASTER, ...INITIAL_TEACHERS];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('sman106_user_list', JSON.stringify(userList));
+  }, [userList]);
+
+  const [currentUser, setCurrentUser] = useState<UserProfile>(userList[0] || INITIAL_TEACHERS[0]);
+
+  // Handlers for User Accounts Management
+  const handleAddUser = (newUser: UserProfile) => {
+    setUserList((prev) => [...prev, newUser]);
+  };
+
+  const handleUpdateUser = (updatedUser: UserProfile) => {
+    setUserList((prev) => prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)));
+    if (currentUser.id === updatedUser.id) {
+      setCurrentUser(updatedUser);
+    }
+  };
+
+  const handleDeleteUser = (userId: string) => {
+    setUserList((prev) => prev.filter((u) => u.id !== userId));
+  };
 
   // Modules List State (persisted to localStorage)
   const [modulList, setModulList] = useState<ModulAjar[]>(() => {
@@ -69,7 +95,17 @@ export default function App() {
   }, [modulList]);
 
   // Active Modul for Canvas Editor
-  const [currentModul, setCurrentModul] = useState<ModulAjar>(modulList[0] || INITIAL_MODUL_LIST[0]);
+  const [currentModul, setCurrentModul] = useState<ModulAjar>(() => {
+    const draft = localStorage.getItem('sman106_current_draft');
+    if (draft) {
+      try {
+        return JSON.parse(draft);
+      } catch (e) {
+        console.error('Failed to parse saved draft:', e);
+      }
+    }
+    return modulList[0] || INITIAL_MODUL_LIST[0];
+  });
 
   // Forum Posts State
   const [posts, setPosts] = useState<MgmpForumPost[]>(INITIAL_MGMP_POSTS);
@@ -290,7 +326,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         currentUser={currentUser}
         setCurrentUser={setCurrentUser}
-        allUsers={allUsers}
+        allUsers={userList}
         unreadNotifCount={unreadNotifCount}
         onOpenNotifications={() => setIsNotifDrawerOpen(true)}
         onOpenProfile={() => setIsProfileModalOpen(true)}
@@ -361,6 +397,21 @@ export default function App() {
 
         {activeTab === 'analytics' && (
           <AnalyticsView analytics={analytics} />
+        )}
+
+        {activeTab === 'admin_users' && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+            <AdminUserView
+              users={userList}
+              currentUser={currentUser}
+              onAddUser={handleAddUser}
+              onUpdateUser={handleUpdateUser}
+              onDeleteUser={handleDeleteUser}
+              onSwitchUser={(u) => {
+                setCurrentUser(u);
+              }}
+            />
+          </div>
         )}
       </main>
 

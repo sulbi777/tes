@@ -22,7 +22,10 @@ import {
   Copy,
   ChevronRight,
   SendHorizontal,
-  CloudUpload
+  CloudUpload,
+  Image as ImageIcon,
+  Plus,
+  Trash2
 } from 'lucide-react';
 import { ModulAjar, ModelPembelajaran, KelasSMA, FaseKurikulum, Semester, UserProfile, TemplateRPPKemendikdasmen } from '../types';
 
@@ -47,7 +50,7 @@ export const GeminiCanvas: React.FC<GeminiCanvasProps> = ({
   const [leftDockMode, setLeftDockMode] = useState<'prompt_builder' | 'ai_chat'>('prompt_builder');
   
   // Active canvas section tab
-  const [activeCanvasSection, setActiveCanvasSection] = useState<'identitas' | 'tujuan' | 'kegiatan' | 'diferensiasi' | 'asesmen' | 'lampiran'>('identitas');
+  const [activeCanvasSection, setActiveCanvasSection] = useState<'identitas' | 'tujuan' | 'kegiatan' | 'diferensiasi' | 'asesmen' | 'lampiran' | 'gambar'>('identitas');
 
   // Generation Form States
   const [topik, setTopik] = useState('Persamaan dan Pertidaksamaan Eksponen');
@@ -67,6 +70,55 @@ export const GeminiCanvas: React.FC<GeminiCanvasProps> = ({
   const [diferensiasiNote, setDiferensiasiNote] = useState('Gaya belajar visual & kinestetik, tugas kelompok heterogen, produk presentasi/infografis');
   const [instruksiTambahan, setInstruksiTambahan] = useState('Sertakan konteks kota Jakarta dan analisis grafik Geogebra');
 
+  // ATP Media Images Input State
+  const [newImgUrl, setNewImgUrl] = useState('');
+  const [newImgCaption, setNewImgCaption] = useState('');
+  const [newImgKategori, setNewImgKategori] = useState('Diagram Konseptual ATP');
+  const [newImgSumber, setNewImgSumber] = useState('SMAN 106 Jakarta');
+
+  const handleAddATPImage = (urlVal?: string, captionVal?: string, katVal?: string, sumbVal?: string) => {
+    const finalUrl = urlVal || newImgUrl;
+    const finalCaption = captionVal || newImgCaption || `Diagram Visual ATP ${currentModul.mataPelajaran}`;
+    const finalKat = katVal || newImgKategori || 'Diagram Konseptual ATP';
+    const finalSumb = sumbVal || newImgSumber || 'Laboratorium SMAN 106';
+
+    if (!finalUrl.trim()) return;
+
+    const newMediaItem = {
+      id: `img_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+      url: finalUrl,
+      caption: finalCaption,
+      kategori: finalKat,
+      sumber: finalSumb,
+      selected: true
+    };
+
+    const updatedImages = [...(currentModul.gambarATP || []), newMediaItem];
+    setCurrentModul({ ...currentModul, gambarATP: updatedImages });
+
+    setNewImgUrl('');
+    setNewImgCaption('');
+  };
+
+  const handleToggleImageSelected = (id: string) => {
+    const updated = (currentModul.gambarATP || []).map(img => 
+      img.id === id ? { ...img, selected: !img.selected } : img
+    );
+    setCurrentModul({ ...currentModul, gambarATP: updated });
+  };
+
+  const handleUpdateImageCaption = (id: string, newCap: string) => {
+    const updated = (currentModul.gambarATP || []).map(img => 
+      img.id === id ? { ...img, caption: newCap } : img
+    );
+    setCurrentModul({ ...currentModul, gambarATP: updated });
+  };
+
+  const handleRemoveImage = (id: string) => {
+    const updated = (currentModul.gambarATP || []).filter(img => img.id !== id);
+    setCurrentModul({ ...currentModul, gambarATP: updated });
+  };
+
   // Synchronize state when active module or currentUser updates
   React.useEffect(() => {
     if (currentModul) {
@@ -82,6 +134,68 @@ export const GeminiCanvas: React.FC<GeminiCanvasProps> = ({
   const [generating, setGenerating] = useState(false);
   const [refining, setRefining] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+
+  // Auto-Save System State (Every 30 Seconds)
+  const [autoSaveCountdown, setAutoSaveCountdown] = useState<number>(30);
+  const [lastAutoSaveTime, setLastAutoSaveTime] = useState<string>(() => {
+    return localStorage.getItem('sman106_last_autosave_time') || '';
+  });
+  const [autoSaveNotification, setAutoSaveNotification] = useState<string | null>(null);
+
+  const currentModulRef = React.useRef(currentModul);
+  React.useEffect(() => {
+    currentModulRef.current = currentModul;
+  }, [currentModul]);
+
+  const onSaveModulRef = React.useRef(onSaveModul);
+  React.useEffect(() => {
+    onSaveModulRef.current = onSaveModul;
+  }, [onSaveModul]);
+
+  // Visual countdown timer
+  React.useEffect(() => {
+    const timer = setInterval(() => {
+      setAutoSaveCountdown((prev) => (prev <= 1 ? 30 : prev - 1));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // Auto-Save 30-Second Interval Execution
+  React.useEffect(() => {
+    const autoSaveInterval = setInterval(() => {
+      const activeModul = currentModulRef.current;
+      if (activeModul) {
+        onSaveModulRef.current(activeModul);
+
+        try {
+          localStorage.setItem('sman106_current_draft', JSON.stringify(activeModul));
+        } catch (e) {
+          console.error('Failed to save draft to localStorage:', e);
+        }
+
+        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setLastAutoSaveTime(nowStr);
+        localStorage.setItem('sman106_last_autosave_time', nowStr);
+
+        setAutoSaveNotification(`Tersimpan Otomatis ke localStorage (${nowStr})`);
+        setTimeout(() => setAutoSaveNotification(null), 3000);
+      }
+    }, 30000);
+
+    return () => clearInterval(autoSaveInterval);
+  }, []);
+
+  // Sync Draft Immediately on currentModul changes
+  React.useEffect(() => {
+    if (currentModul) {
+      try {
+        localStorage.setItem('sman106_current_draft', JSON.stringify(currentModul));
+      } catch (e) {
+        // Handle localStorage limits
+      }
+    }
+  }, [currentModul]);
 
   // AI Chat Messages
   const [chatInput, setChatInput] = useState('');
@@ -238,6 +352,95 @@ export const GeminiCanvas: React.FC<GeminiCanvasProps> = ({
     }
   };
 
+  // Auto-Complete Section via Gemini API
+  const [autoCompleting, setAutoCompleting] = useState(false);
+  const [fabMenuOpen, setFabMenuOpen] = useState(false);
+
+  const sectionLabels: Record<string, string> = {
+    identitas: 'Identitas & CP',
+    tujuan: 'Tujuan & Pemantik',
+    kegiatan: 'Kegiatan Pembelajaran',
+    diferensiasi: 'Diferensiasi',
+    asesmen: 'Asesmen & KKTP',
+    lampiran: 'Lampiran & LKPD',
+    gambar: 'Media Gambar ATP'
+  };
+
+  const handleAutoCompleteSection = async (targetSectionName?: string) => {
+    const targetSection = targetSectionName || activeCanvasSection;
+    setAutoCompleting(true);
+    setStatusMessage(`Meng-Auto-Complete seksi "${sectionLabels[targetSection] || targetSection}" via Gemini API berdasarkan standar Kemendikdasmen...`);
+
+    try {
+      const res = await fetch('/api/gemini/autocomplete-section', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sectionName: targetSection,
+          currentModul,
+          additionalContext: `Standar Kurikulum Merdeka ${templateRPP}`
+        })
+      });
+
+      const data = await res.json();
+      if (data.success && data.autocompletedData) {
+        const autoData = data.autocompletedData;
+        
+        let updated = { ...currentModul };
+        if (targetSection === 'identitas') {
+          updated = {
+            ...updated,
+            capaianPembelajaran: autoData.capaianPembelajaran || currentModul.capaianPembelajaran,
+            alurTujuanPembelajaran: autoData.alurTujuanPembelajaran || currentModul.alurTujuanPembelajaran,
+            saranaPrasarana: autoData.saranaPrasarana || currentModul.saranaPrasarana,
+            targetPesertaDidik: autoData.targetPesertaDidik || currentModul.targetPesertaDidik,
+          };
+        } else if (targetSection === 'tujuan') {
+          updated = {
+            ...updated,
+            tujuanPembelajaran: autoData.tujuanPembelajaran || currentModul.tujuanPembelajaran,
+            pemahamanBermakna: autoData.pemahamanBermakna || currentModul.pemahamanBermakna,
+            pertanyaanPemantik: autoData.pertanyaanPemantik || currentModul.pertanyaanPemantik,
+          };
+        } else if (targetSection === 'kegiatan') {
+          updated = {
+            ...updated,
+            kegiatanPembelajaran: autoData.kegiatanPembelajaran || currentModul.kegiatanPembelajaran,
+          };
+        } else if (targetSection === 'diferensiasi') {
+          updated = {
+            ...updated,
+            strategiDiferensiasi: autoData.strategiDiferensiasi || currentModul.strategiDiferensiasi,
+          };
+        } else if (targetSection === 'asesmen') {
+          updated = {
+            ...updated,
+            asesmen: autoData.asesmen || currentModul.asesmen,
+          };
+        } else if (targetSection === 'lampiran') {
+          updated = {
+            ...updated,
+            lampiran: autoData.lampiran || currentModul.lampiran,
+          };
+        }
+        
+        updated.terakhirDiubah = new Date().toISOString().split('T')[0];
+        setCurrentModul(updated);
+        onSaveModul(updated);
+
+        setStatusMessage(`✨ Seksi "${sectionLabels[targetSection] || targetSection}" berhasil di-Auto-Complete sesuai standar Kurikulum Merdeka Kemendikdasmen!`);
+      } else {
+        setStatusMessage('Gagal meng-Auto-Complete seksi. Silakan coba kembali.');
+      }
+    } catch (err) {
+      console.error(err);
+      setStatusMessage('Terjadi kesalahan koneksi saat Auto-Complete seksi via Gemini API.');
+    } finally {
+      setAutoCompleting(false);
+      setFabMenuOpen(false);
+    }
+  };
+
   // Send AI Chat Message
   const handleSendChat = async () => {
     if (!chatInput.trim()) return;
@@ -313,6 +516,25 @@ export const GeminiCanvas: React.FC<GeminiCanvasProps> = ({
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
+          {/* Auto-Save Live Badge */}
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">
+            <div className="relative flex items-center justify-center shrink-0">
+              <Save className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 animate-pulse" />
+              <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+            </div>
+            <div className="flex flex-col text-left leading-tight">
+              <div className="flex items-center gap-1">
+                <span className="font-bold text-[11px]">Auto-Save</span>
+                <span className="text-[10px] bg-emerald-200/80 dark:bg-emerald-900 px-1 py-0.2 rounded font-mono font-bold text-emerald-900 dark:text-emerald-100">
+                  {autoSaveCountdown}s
+                </span>
+              </div>
+              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-normal">
+                {lastAutoSaveTime ? `Tersimpan ${lastAutoSaveTime}` : 'Aktif (30 dtk)'}
+              </span>
+            </div>
+          </div>
+
           {onOpenDriveModal && (
             <button
               id="btn-gdrive-upload-canvas"
@@ -333,7 +555,7 @@ export const GeminiCanvas: React.FC<GeminiCanvasProps> = ({
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition border border-slate-200 dark:border-slate-700"
           >
             <Save className="w-4 h-4 text-blue-600" />
-            <span>Simpan Modul</span>
+            <span>Simpan Manual</span>
           </button>
 
           <button
@@ -346,6 +568,16 @@ export const GeminiCanvas: React.FC<GeminiCanvasProps> = ({
           </button>
         </div>
       </div>
+
+      {autoSaveNotification && (
+        <div className="mb-3 p-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-between shadow-md shadow-emerald-600/20 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-200 shrink-0" />
+            <span>{autoSaveNotification}</span>
+          </div>
+          <span className="text-[10px] bg-emerald-700 px-2 py-0.5 rounded font-mono font-bold">Auto-Save 30s</span>
+        </div>
+      )}
 
       {statusMessage && (
         <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs flex items-center justify-between">
@@ -732,6 +964,17 @@ export const GeminiCanvas: React.FC<GeminiCanvasProps> = ({
               }`}
             >
               6. Lampiran & LKPD
+            </button>
+            <button
+              onClick={() => setActiveCanvasSection('gambar')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1 ${
+                activeCanvasSection === 'gambar'
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>7. Media Gambar ATP</span>
             </button>
           </div>
 
@@ -1205,7 +1448,318 @@ export const GeminiCanvas: React.FC<GeminiCanvasProps> = ({
                 </div>
               </div>
             )}
+
+            {activeCanvasSection === 'gambar' && (
+              <div className="space-y-5">
+                {/* Header Banner */}
+                <div className="p-4 rounded-2xl bg-gradient-to-r from-blue-50 via-indigo-50 to-slate-50 dark:from-blue-950/40 dark:via-indigo-950/30 dark:to-slate-900 border border-blue-200 dark:border-blue-800/60">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2.5 bg-blue-600 text-white rounded-xl shadow-sm shrink-0 mt-0.5">
+                      <ImageIcon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                        Opsi Media Gambar & Diagram Pembelajaran ATP
+                        <span className="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-md font-mono">Kurikulum Merdeka</span>
+                      </h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                        Sertakan gambar visual, diagram konseptual, atau infografis pendukung yang relevan dengan Alur Tujuan Pembelajaran (ATP) {currentModul.mataPelajaran}. Gambar yang dipilih akan otomatis ditampilkan pada pratinjau Kop Surat, PDF, dan Word.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Preset Suggestions according to Subject */}
+                <div>
+                  <label className="block font-bold text-xs text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Saran Gambar ATP Cepat (Sesuai Mata Pelajaran {currentModul.mataPelajaran}):</span>
+                  </label>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAddATPImage(
+                        'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=800&q=80',
+                        `Gambar Grafik Konseptual & Kurva Pembelajaran ${currentModul.topik || currentModul.mataPelajaran}`,
+                        'Diagram Konseptual ATP',
+                        'Kemendikdasmen RI'
+                      )}
+                      className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950 border border-slate-200 dark:border-slate-700 text-left transition flex items-center gap-2 group"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900 text-blue-600 dark:text-blue-300 flex items-center justify-center shrink-0 font-bold text-xs">
+                        📐
+                      </div>
+                      <div className="truncate">
+                        <span className="block font-bold text-[11px] text-slate-800 dark:text-slate-200 group-hover:text-blue-600 truncate">
+                          Grafik & Diagram
+                        </span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">Model Konseptual</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAddATPImage(
+                        'https://images.unsplash.com/photo-1507668077129-56e32842fceb?auto=format&fit=crop&w=800&q=80',
+                        `Infografis Spektrum & Alat Peraga Pembelajaran ${currentModul.mataPelajaran}`,
+                        'Media Infografis ATP',
+                        'Laboratorium SMAN 106'
+                      )}
+                      className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950 border border-slate-200 dark:border-slate-700 text-left transition flex items-center gap-2 group"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-900 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0 font-bold text-xs">
+                        ⚡
+                      </div>
+                      <div className="truncate">
+                        <span className="block font-bold text-[11px] text-slate-800 dark:text-slate-200 group-hover:text-purple-600 truncate">
+                          Eksperimen / Lab
+                        </span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">Praktikum Digital</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAddATPImage(
+                        'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=80',
+                        'Gambar Kegiatan Kolaborasi & Diskusi Kelompok SMAN 106 Jakarta',
+                        'Aktivitas Pembelajaran ATP',
+                        'Dokumentasi SMAN 106'
+                      )}
+                      className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950 border border-slate-200 dark:border-slate-700 text-left transition flex items-center gap-2 group"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0 font-bold text-xs">
+                        👥
+                      </div>
+                      <div className="truncate">
+                        <span className="block font-bold text-[11px] text-slate-800 dark:text-slate-200 group-hover:text-emerald-600 truncate">
+                          Diskusi Kelompok
+                        </span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">Profil Pancasila</span>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Form Add Custom Image */}
+                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
+                  <h5 className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                    <Plus className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Tambah Gambar ATP Baru Secara Manual:</span>
+                  </h5>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">URL Gambar (Direct Link):</label>
+                      <input
+                        type="url"
+                        value={newImgUrl}
+                        onChange={(e) => setNewImgUrl(e.target.value)}
+                        placeholder="https://images.unsplash.com/photo-..."
+                        className="w-full p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold mb-1">Keterangan Gambar (Caption):</label>
+                      <input
+                        type="text"
+                        value={newImgCaption}
+                        onChange={(e) => setNewImgCaption(e.target.value)}
+                        placeholder="Contoh: Gambar 1.1: Grafik Fungsi..."
+                        className="w-full p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                      *Mendukung Unsplash, Wikimedia Commons, & hosting gambar publik.
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => handleAddATPImage()}
+                      disabled={!newImgUrl.trim()}
+                      className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Tambah Gambar</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* List of Active ATP Images */}
+                <div>
+                  <h5 className="font-bold text-xs text-slate-800 dark:text-slate-200 mb-2 flex items-center justify-between">
+                    <span>Daftar Gambar ATP Terdaftar ({(currentModul.gambarATP || []).length}):</span>
+                    <span className="text-[10px] text-slate-500 font-normal">
+                      {(currentModul.gambarATP || []).filter(g => g.selected !== false).length} Dipilih untuk Kop & Ekspor
+                    </span>
+                  </h5>
+
+                  {(!currentModul.gambarATP || currentModul.gambarATP.length === 0) ? (
+                    <div className="p-6 text-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+                      <ImageIcon className="w-8 h-8 text-slate-300 dark:text-slate-700 mx-auto mb-2" />
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                        Belum ada opsi gambar ATP yang ditambahkan.
+                      </p>
+                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                        Klik salah satu tombol saran gambar cepat di atas atau masukkan URL gambar kustom.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {currentModul.gambarATP.map((img) => (
+                        <div
+                          key={img.id}
+                          className={`p-3 rounded-2xl border transition flex flex-col justify-between ${
+                            img.selected !== false
+                              ? 'bg-blue-50/40 dark:bg-blue-950/20 border-blue-300 dark:border-blue-800'
+                              : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 opacity-60'
+                          }`}
+                        >
+                          <div>
+                            <div className="relative mb-2 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900 h-32">
+                              <img
+                                src={img.url}
+                                alt={img.caption}
+                                className="w-full h-full object-cover"
+                                referrerPolicy="no-referrer"
+                              />
+                              <div className="absolute top-2 left-2 flex items-center gap-1.5 bg-slate-900/80 backdrop-blur-md px-2 py-0.5 rounded-lg text-[10px] text-white font-medium">
+                                <input
+                                  type="checkbox"
+                                  checked={img.selected !== false}
+                                  onChange={() => handleToggleImageSelected(img.id)}
+                                  className="rounded border-slate-600 text-blue-600 focus:ring-blue-500"
+                                />
+                                <span>{img.selected !== false ? 'Sertakan' : 'Sembunyikan'}</span>
+                              </div>
+                              <span className="absolute bottom-2 right-2 bg-blue-600 text-white px-2 py-0.5 rounded-md text-[9px] font-bold">
+                                {img.kategori || 'Diagram ATP'}
+                              </span>
+                            </div>
+
+                            <label className="block text-[10px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                              Keterangan / Caption:
+                            </label>
+                            <input
+                              type="text"
+                              value={img.caption}
+                              onChange={(e) => handleUpdateImageCaption(img.id, e.target.value)}
+                              className="w-full p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-slate-200 dark:border-slate-700/80 text-[10px] text-slate-500 dark:text-slate-400">
+                            <span>Sumber: {img.sumber || 'SMAN 106'}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveImage(img.id)}
+                              className="text-red-600 hover:text-red-700 dark:text-red-400 font-bold flex items-center gap-1"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Hapus</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
+        </div>
+      </div>
+
+      {/* Floating Action Button (FAB) for Gemini Auto-Complete Section */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
+        {/* Quick Section Popover Menu */}
+        {fabMenuOpen && (
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-2xl mb-1 w-64 space-y-1.5 animate-in fade-in slide-in-from-bottom-3 duration-200">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800 px-1">
+              <span className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                Pilih Seksi Auto-Complete
+              </span>
+              <button
+                onClick={() => setFabMenuOpen(false)}
+                className="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold px-1"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="space-y-1 max-h-56 overflow-y-auto pr-1 text-xs">
+              {Object.entries(sectionLabels).map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => handleAutoCompleteSection(key)}
+                  disabled={autoCompleting}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-xl flex items-center justify-between transition text-xs font-semibold ${
+                    activeCanvasSection === key
+                      ? 'bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800'
+                      : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  <span className="truncate">{label}</span>
+                  {activeCanvasSection === key && (
+                    <span className="text-[9px] bg-blue-600 text-white px-1.5 py-0.2 rounded font-mono shrink-0">Aktif</span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <p className="text-[10px] text-slate-400 dark:text-slate-500 pt-1.5 border-t border-slate-100 dark:border-slate-800 leading-tight">
+              *Rekomendasi pedagogical otomatis via Gemini API sesuai standar Kemendikdasmen RI
+            </p>
+          </div>
+        )}
+
+        {/* FAB Main Button */}
+        <div className="flex items-center gap-1.5">
+          {/* Section Selector Menu Toggle Button */}
+          <button
+            onClick={() => setFabMenuOpen(prev => !prev)}
+            title="Pilih Seksi Pembelajaran Lainnya"
+            className="p-3.5 rounded-full bg-slate-900 text-white dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 border border-slate-700/50 shadow-xl transition active:scale-95 flex items-center justify-center"
+          >
+            <Layers className="w-4 h-4 text-amber-400" />
+          </button>
+
+          {/* Primary Auto-Complete Active Section Button */}
+          <button
+            id="fab-autocomplete-section"
+            onClick={() => handleAutoCompleteSection()}
+            disabled={autoCompleting}
+            className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-bold text-xs sm:text-sm shadow-2xl shadow-indigo-500/40 ring-2 ring-white/30 dark:ring-slate-800 transition active:scale-95 disabled:opacity-75"
+          >
+            {autoCompleting ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin text-amber-300 shrink-0" />
+                <span>Auto-Completing Seksi...</span>
+              </>
+            ) : (
+              <>
+                <div className="relative flex items-center justify-center shrink-0">
+                  <Wand2 className="w-4.5 h-4.5 text-amber-300 animate-pulse" />
+                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                </div>
+                <div className="flex flex-col text-left leading-tight">
+                  <span className="text-xs font-bold flex items-center gap-1">
+                    Auto-Complete Seksi
+                    <Sparkles className="w-3 h-3 text-amber-300 inline" />
+                  </span>
+                  <span className="text-[10px] text-blue-100 font-normal opacity-90 truncate max-w-[140px]">
+                    {sectionLabels[activeCanvasSection]}
+                  </span>
+                </div>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

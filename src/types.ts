@@ -1,4 +1,4 @@
-export type Role = 'guru' | 'kepala_sekolah' | 'tim_kurikulum';
+export type Role = 'guru' | 'kepala_sekolah' | 'tim_kurikulum' | 'admin';
 
 export type FaseKurikulum = 'E' | 'F';
 export type KelasSMA = 'X' | 'XI' | 'XII';
@@ -21,6 +21,15 @@ export type TemplateRPPKemendikdasmen =
   | 'Kemendikdasmen Sederhana (Format Ringkas 3 Komponen)'
   | 'Kemendikdasmen Deep Learning (Mindful, Meaningful, Joyful)'
   | 'Kemendikdasmen P5 & STEM Interdisipliner';
+
+export interface ModulGambarItem {
+  id: string;
+  url: string;
+  caption: string;
+  kategori: string; // e.g. 'Diagram Konseptual', 'Media Infografis ATP', 'Eksperimen / Praktikum', 'Grafik / Data'
+  sumber?: string;
+  selected: boolean;
+}
 
 export interface ProfilPelajarPancasila {
   berimanBertaqwa: boolean;
@@ -94,6 +103,9 @@ export interface ModulAjar {
     glosarium: string;
     daftarPustaka: string;
   };
+
+  // Opsi Media Gambar & Diagram ATP
+  gambarATP?: ModulGambarItem[];
 
   // Status & Metadata
   status: StatusApproval;

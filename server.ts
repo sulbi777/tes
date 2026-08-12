@@ -138,7 +138,17 @@ Buatkan respon JSON murni (valid JSON) sesuai struktur berikut tanpa pembungkus 
     "bahanBacaan": "Bahan bacaan siswa dan guru...",
     "glosarium": "Daftar istilah penting...",
     "daftarPustaka": "Daftar referensi buku dan sumber digital..."
-  }
+  },
+  "gambarATP": [
+    {
+      "id": "img_gen_1",
+      "url": "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=800&q=80",
+      "caption": "Gambar 1: Visualisasi Konseptual & Diagram Pembelajaran ATP",
+      "kategori": "Diagram Konseptual ATP",
+      "sumber": "Kemendikdasmen & SMAN 106 Jakarta",
+      "selected": true
+    }
+  ]
 }
 `;
 
@@ -200,6 +210,145 @@ app.post('/api/gemini/refine-canvas', async (req, res) => {
   } catch (err: any) {
     console.error('Error in refine-canvas:', err);
     res.status(500).json({ success: false, error: err.message || 'Gagal memperbarui Canvas.' });
+  }
+});
+
+// Auto-Complete Specific RPP Section via Gemini API based on Kemendikdasmen Standards
+app.post('/api/gemini/autocomplete-section', async (req, res) => {
+  try {
+    const { sectionName, currentModul, additionalContext } = req.body;
+
+    const topic = currentModul?.topik || currentModul?.judul || 'Materi Utama Kurikulum Merdeka';
+    const mapel = currentModul?.mataPelajaran || 'Mata Pelajaran';
+    const kelas = currentModul?.kelas || 'X';
+    const fase = currentModul?.fase || 'E';
+    const model = currentModul?.modelPembelajaran || 'Problem Based Learning (PBL)';
+    const template = currentModul?.templateRPP || 'Kemendikdasmen Lengkap';
+
+    let prompt = `
+Anda adalah Pakar Kurikulum Merdeka dan Tim Pengembang Kurikulum Kemendikdasmen RI untuk SMAN 106 Jakarta.
+Tugas Anda adalah melengkapi/mengisi secara otomatis (Auto-Complete) seksi "${sectionName}" dari Modul Ajar / RPP Kurikulum Merdeka berlandaskan standar pedoman Kemendikdasmen & BSKAP terbaru.
+
+Kontekstual Modul:
+- Mata Pelajaran: ${mapel}
+- Topik / Judul: ${topic}
+- Kelas / Fase: Kelas ${kelas} (Fase ${fase})
+- Model Pembelajaran: ${model}
+- Template Standards: ${template}
+- Catatan Tambahan: ${additionalContext || 'Sertakan contoh kasus kontekstual Jakarta'}
+
+Instruksi Output Berdasarkan Seksi ("${sectionName}"):
+`;
+
+    if (sectionName === 'identitas') {
+      prompt += `
+Keluarkan JSON valid dengan field:
+{
+  "capaianPembelajaran": "Deskripsi CP yang presisi...",
+  "alurTujuanPembelajaran": "Detail ATP berurutan...",
+  "saranaPrasarana": "Sarana prasarana digital & fisik SMAN 106 Jakarta...",
+  "targetPesertaDidik": "Karakteristik target siswa..."
+}
+`;
+    } else if (sectionName === 'tujuan') {
+      prompt += `
+Keluarkan JSON valid dengan field:
+{
+  "tujuanPembelajaran": ["Tujuan Pembelajaran 1 (Audience, Behavior, Condition, Degree)...", "Tujuan Pembelajaran 2...", "Tujuan Pembelajaran 3..."],
+  "pemahamanBermakna": "Penjelasan kebermaknaan materi bagi kehidupan nyata di Jakarta...",
+  "pertanyaanPemantik": ["Pertanyaan pemantik 1?", "Pertanyaan pemantik 2?", "Pertanyaan pemantik 3?"]
+}
+`;
+    } else if (sectionName === 'kegiatan') {
+      prompt += `
+Keluarkan JSON valid dengan field:
+{
+  "kegiatanPembelajaran": [
+    {
+      "pertemuanKe": 1,
+      "alokasiWaktu": "2 x 45 Menit",
+      "pendahuluan": ["Aktivitas pembuka, doa, kesadaran emosi/mindful, apersepsi..."],
+      "kegiatanInti": [
+        {
+          "langkahModel": "Sintaks 1 ${model}",
+          "aktivitasGuru": "Langkah instruktif guru...",
+          "aktivitasSiswa": "Aktivitas eksploratif siswa...",
+          "diferensiasi": "Catatan diferensiasi proses/konten..."
+        },
+        {
+          "langkahModel": "Sintaks 2 ${model}",
+          "aktivitasGuru": "Langkah pemanduan...",
+          "aktivitasSiswa": "Aktivitas kolaborasi...",
+          "diferensiasi": "Pendampingan khusus..."
+        }
+      ],
+      "penutup": ["Refleksi bersama, simpulan bermakna, umpan balik, apresiasi..."]
+    }
+  ]
+}
+`;
+    } else if (sectionName === 'diferensiasi') {
+      prompt += `
+Keluarkan JSON valid dengan field:
+{
+  "strategiDiferensiasi": {
+    "konten": "Strategi penyesuaian materi (visual, auditori, kinestetik, teks bergambar)...",
+    "proses": "Variasi bentuk pendampingan, diskusi kelompok heterogen, scaffolding...",
+    "produk": "Pilihan hasil karya/luaran siswa (infografis digital, laporan singkat, presentasi, video singkat)..."
+  }
+}
+`;
+    } else if (sectionName === 'asesmen') {
+      prompt += `
+Keluarkan JSON valid dengan field:
+{
+  "asesmen": {
+    "diagnostik": "Soal pemetaan awal & minat...",
+    "formatif": "Observasi proses, jurnal penilaian antarteman, kuis berkala...",
+    "sumatif": "Tes tertulis pemahaman konsep & produk akhir...",
+    "kktp": "Deskripsi Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)...",
+    "rubrikNilai": "Rubrik penilaian berjenjang (Mahir, Cakap, Layak, Baru Berkembang)..."
+  }
+}
+`;
+    } else if (sectionName === 'lampiran') {
+      prompt += `
+Keluarkan JSON valid dengan field:
+{
+  "lampiran": {
+    "lkpd": "Lembar Kerja Peserta Didik (LKPD) kontekstual berisi instruksi tugas & pertanyaan petunjuk...",
+    "bahanBacaan": "Ringkasan materi inti untuk guru dan siswa...",
+    "glosarium": "Glosarium istilah-istilah penting...",
+    "daftarPustaka": "Daftar pustaka acuan resmi BSKAP Kemendikdasmen & buku mata pelajaran..."
+  }
+}
+`;
+    } else {
+      prompt += `Keluarkan JSON valid yang melengkapi bidang RPP secara umum.`;
+    }
+
+    const response = await getGenAIClient().models.generateContent({
+      model: 'gemini-3.6-flash',
+      contents: prompt,
+      config: {
+        systemInstruction: 'Anda adalah Asisten Pakar Kurikulum Kemendikdasmen RI untuk SMAN 106 Jakarta. Respon selalu dalam format JSON murni.',
+        responseMimeType: 'application/json',
+      },
+    });
+
+    const textOutput = response.text || '{}';
+    let parsedData;
+    try {
+      parsedData = JSON.parse(textOutput);
+    } catch {
+      const cleanJson = textOutput.replace(/```json/g, '').replace(/```/g, '').trim();
+      parsedData = JSON.parse(cleanJson);
+    }
+
+    res.json({ success: true, autocompletedData: parsedData });
+  } catch (err: any) {
+    console.error('Error in autocomplete-section:', err);
+    res.status(500).json({ success: false, error: err.message || 'Gagal melakukan Auto-Complete seksi.' });
   }
 });
 

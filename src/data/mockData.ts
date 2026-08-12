@@ -1,5 +1,16 @@
 import { ModulAjar, UserProfile, NotificationItem, MgmpForumPost, BugReportLog, AnalyticsSummary } from '../types';
 
+export const INITIAL_ADMIN: UserProfile = {
+  id: 'usr_admin',
+  nama: 'Admin Sistem SMAN 106',
+  nip: '198501012010011001',
+  email: 'admin.portal@sman106jkt.sch.id',
+  role: 'admin',
+  mataPelajaran: 'Administrator TI',
+  pangkatGolongan: 'Penata Tk. I / III d',
+  jabatan: 'Administrator Sistem & Portal SMAN 106',
+};
+
 export const INITIAL_HEADMASTER: UserProfile = {
   id: 'usr_kepsek',
   nama: 'Dra. Hj. Sri Rahayu, M.Pd',
@@ -144,6 +155,24 @@ export const INITIAL_MODUL_LIST: ModulAjar[] = [
       glosarium: 'Eksponen, Basis, Anuitas, Pertumbuhan Eksponensial, Peluruhan, Logaritma.',
       daftarPustaka: 'Kemendikbudristek. 2022. Buku Siswa Matematika Kelas X. Jakarta: Pusat Kurikulum dan Perbukuan.'
     },
+    gambarATP: [
+      {
+        id: 'img_mat_01',
+        url: 'https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=800&q=80',
+        caption: 'Gambar 1.1: Visualisasi Grafik Pertumbuhan Eksponensial $f(x) = a^x$ dalam Pemodelan Populasi',
+        kategori: 'Diagram Konseptual ATP',
+        sumber: 'Geogebra / BSKAP Kemendikdasmen',
+        selected: true
+      },
+      {
+        id: 'img_mat_02',
+        url: 'https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=800&q=80',
+        caption: 'Gambar 1.2: Lembar Kerja Eksplorasi Grafik & Analisis Sifat-Sifat Eksponen',
+        kategori: 'Media Infografis ATP',
+        sumber: 'Lab Matematika SMAN 106',
+        selected: true
+      }
+    ],
     status: 'Disetujui',
     catatanKepalaSekolah: 'Modul Ajar sangat lengkap, diferensiasi konten & produk tampak jelas. Sangat direkomendasikan jadi contoh di MGMP SMAN 106.',
     tanggalDibuat: '2026-08-01',
@@ -224,6 +253,16 @@ export const INITIAL_MODUL_LIST: ModulAjar[] = [
       glosarium: 'Spektrum, Frekuensi, Foton, Sangkar Faraday, Attenuation, Bandwidth.',
       daftarPustaka: 'Halliday, Resnick. 2021. Fundamentals of Physics. Wiley.'
     },
+    gambarATP: [
+      {
+        id: 'img_fis_01',
+        url: 'https://images.unsplash.com/photo-1507668077129-56e32842fceb?auto=format&fit=crop&w=800&q=80',
+        caption: 'Gambar 2.1: Diagram Klasifikasi Spektrum Gelombang Elektromagnetik & Panjang Gelombang',
+        kategori: 'Diagram Konseptual ATP',
+        sumber: 'Laboratorium Fisika SMAN 106',
+        selected: true
+      }
+    ],
     status: 'Menunggu Review',
     catatanKepalaSekolah: '',
     tanggalDibuat: '2026-08-08',
